@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Go Past — Phase 1 Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/go-past/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/go-past" class="brand">Go Past</a>
+
+    <nav class="nav" aria-label="Primary sections">
+      <button type="button" class="nav-link active" data-tab="simulator">Simulator</button>
+      <button type="button" class="nav-link" data-tab="board">Board</button>
+      <button type="button" class="nav-link" data-tab="cards">Cards</button>
+      <button type="button" class="nav-link" data-tab="pmo">PMO</button>
+    </nav>
+
+    <div class="header-action">
+      <button type="button" class="btn btn-primary" id="run-batch-top">Run Batch</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- SIMULATOR TAB -->
+    <section class="view active" id="view-simulator" aria-label="AI Simulation Workbench">
+      <div class="page-intro">
+        <div>
+          <h1>Rules engine &amp; balance simulator</h1>
+          <p class="muted">Phase 1 · Isolated in /go-past/ · First to 10 laps · 3× property buyouts · 5× utility &amp; train buyouts</p>
+        </div>
+      </div>
+
+      <section class="panel config-panel">
+        <div class="panel-head">
+          <h2>Match configuration</h2>
+          <div class="inline-controls">
+            <label class="field-inline">
+              <span>Players</span>
+              <select id="cfg-count">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+              </select>
+            </label>
+            <label class="field-inline">
+              <span>Seed</span>
+              <input id="cfg-seed" type="text" value="GO-PAST-1" spellcheck="false">
+            </label>
+            <label class="field-inline">
+              <span>Batch</span>
+              <select id="cfg-runs">
+                <option value="25">25 games</option>
+                <option value="100" selected>100 games</option>
+                <option value="250">250 games</option>
+                <option value="500">500 games</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="seat-grid" id="seat-config"></div>
+      </section>
+
+      <section class="metrics-strip" id="batch-summary" aria-live="polite"></section>
+
+      <div class="split-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Win rates by AI tier</h2>
+            <span class="meta-text" id="batch-meta">Run a batch to populate results</span>
+          </div>
+          <div id="tier-breakdown"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Win rates by starting boon</h2>
+            <span class="meta-text">6 confirmed · 2 TBD</span>
+          </div>
+          <div id="boon-breakdown"></div>
+        </section>
+      </div>
+
+      <section class="panel replay-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Seeded match replay</h2>
+            <p class="meta-text" id="replay-status">Ready to start a live seeded match</p>
+          </div>
+          <div class="inline-controls">
+            <button type="button" class="btn" id="replay-reset">New Match</button>
+            <button type="button" class="btn" id="replay-step-1">Step 1 Turn</button>
+            <button type="button" class="btn" id="replay-step-10">Step 10 Turns</button>
+            <button type="button" class="btn" id="replay-finish">Finish Match</button>
+          </div>
+        </div>
+
+        <div class="replay-players" id="replay-players"></div>
+
+        <div class="log-wrap">
+          <div class="log-head">
+            <span>Turn</span>
+            <span>Event</span>
+            <span>Detail</span>
+          </div>
+          <div class="log-body" id="replay-log"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- BOARD TAB -->
+    <section class="view" id="view-board" aria-label="40-space modified board">
+      <div class="page-intro">
+        <div>
+          <h1>Modified 40-space board</h1>
+          <p class="muted">Classic placeholder names · Unique effect icons · Buyout costs scale from base + houses</p>
+        </div>
+        <div class="segmented" id="board-filter" role="tablist" aria-label="Filter spaces">
+          <button type="button" class="seg-btn active" data-board-filter="all">All (40)</button>
+          <button type="button" class="seg-btn" data-board-filter="property">Properties</button>
+          <button type="button" class="seg-btn" data-board-filter="asset">Trains &amp; Utilities</button>
+          <button type="button" class="seg-btn" data-board-filter="special">Special &amp; Corners</button>
+        </div>
+      </div>
+
+      <section class="panel table-panel">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Space</th>
+              <th>Type / District</th>
+              <th class="num">Price</th>
+              <th class="num">Buyout</th>
+              <th class="num">Max X</th>
+              <th>Owner effect</th>
+              <th>Visitor effect</th>
+            </tr>
+          </thead>
+          <tbody id="board-tbody"></tbody>
+        </table>
+      </section>
+    </section>
+
+    <!-- CARDS TAB -->
+    <section class="view" id="view-cards" aria-label="Cards, glossary, boons and tokens">
+      <div class="page-intro">
+        <div>
+          <h1>Cards, glossary &amp; roster</h1>
+          <p class="muted" id="cards-meta">4 decks · Yellow (i) footnotes · Hoverable property terms vs. quiet glossary terms</p>
+        </div>
+        <div class="segmented" id="card-filter" role="tablist" aria-label="Filter decks">
+          <button type="button" class="seg-btn active" data-card-filter="all">All Cards</button>
+          <button type="button" class="seg-btn" data-card-filter="chance">Chance</button>
+          <button type="button" class="seg-btn" data-card-filter="chest">Community Chest</button>
+          <button type="button" class="seg-btn" data-card-filter="main">Main Pool</button>
+          <button type="button" class="seg-btn" data-card-filter="movement">Movement</button>
+          <button type="button" class="seg-btn" data-card-filter="glossary">Glossary</button>
+          <button type="button" class="seg-btn" data-card-filter="roster">Boons &amp; Tokens</button>
+        </div>
+      </div>
+
+      <section class="panel table-panel" id="cards-container"></section>
+    </section>
+
+    <!-- PMO TAB -->
+    <section class="view" id="view-pmo" aria-label="PMO tracker and handoff">
+      <div class="page-intro">
+        <div>
+          <h1>Project tracker &amp; handoff</h1>
+          <p class="muted">Mirrors /go-past/GO_PAST_PMO.md · Keep The Wilderness untouched · Start a fresh chat for Phase 2</p>
+        </div>
+        <button type="button" class="btn" id="copy-handoff">Copy Phase 2 Handoff</button>
+      </div>
+
+      <div class="split-grid">
+        <section class="panel">
+          <div class="panel-head"><h2>Milestones</h2></div>
+          <table class="data-table compact">
+            <thead>
+              <tr><th>Phase</th><th>Scope</th><th>Status</th></tr>
+            </thead>
+            <tbody id="pmo-milestones"></tbody>
+          </table>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Confirmed rules</h2></div>
+          <ul class="clean-list" id="pmo-decisions"></ul>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Open questions to resolve as we go</h2>
+          <span class="meta-text" id="pmo-q-count"></span>
+        </div>
+        <table class="data-table compact">
+          <thead>
+            <tr><th>ID</th><th>Question</th><th>Phase 1 default</th><th>Gate</th></tr>
+          </thead>
+          <tbody id="pmo-questions"></tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Fresh-chat starter prompt (Phase 2)</h2>
+          <span class="meta-text" id="copy-feedback">Paste into a new chat to save tokens</span>
+        </div>
+        <pre class="handoff-box" id="handoff-text"></pre>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="/go-past/js/app.js"></script>
+</body>
+</html>
